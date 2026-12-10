@@ -3,92 +3,55 @@ package com.krugdev.todojoy
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.ElevatedCard
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewmodel.compose.viewModel
-
-data class FeedItem(val id: Int, val title: String, val subtitle: String)
-
-class AppViewModel : ViewModel() {
-    private val seed = listOf(
-        FeedItem(1, "Главная новость", "Краткий лид абзаца"),
-        FeedItem(2, "Обновление каталога", "Новые позиции в наличии"),
-        FeedItem(3, "Акция недели", "Скидки до 20%"),
-    )
-    var items by mutableStateOf(seed)
-        private set
-
-    fun toggleDone(id: Int) {
-        items = items.map { if (it.id == id) it.copy(subtitle = it.subtitle + " ✓") else it }
-    }
-}
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
             MaterialTheme {
-                val vm: AppViewModel = viewModel()
-                var tab by remember { mutableIntStateOf(0) }
+                val vm: TasksViewModel = viewModel()
                 Scaffold(
                     topBar = { TopAppBar(title = { Text("Дела в кайф") }) },
-                    bottomBar = {
-                        NavigationBar {
-                            listOf("Лента", "Каталог", "Профиль").forEachIndexed { index, label ->
-                                NavigationBarItem(
-                                    selected = tab == index,
-                                    onClick = { tab = index },
-                                    label = { Text(label) },
-                                    icon = { Text("•") }
-                                )
-                            }
-                        }
-                    }
                 ) { padding ->
-                    when (tab) {
-                        0 -> FeedList(vm, Modifier.padding(padding))
-                        1 -> Catalog(Modifier.padding(padding))
-                        else -> Profile(Modifier.padding(padding))
+                    TaskScreen(vm, padding)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TaskScreen(vm: TasksViewModel, padding: PaddingValues) {
+    Column(Modifier.padding(padding).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text("Выполнено ${vm.completed} из ${vm.tasks.size} · стрик ${vm.streakDays} дн.")
+        LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            items(vm.tasks, key = { it.id }) { task ->
+                ElevatedCard(Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(12.dp)) {
+                        Text(task.title, style = MaterialTheme.typography.titleMedium)
+                        Text(task.priority.name, style = MaterialTheme.typography.labelMedium)
+                        Checkbox(checked = task.done, onCheckedChange = { vm.toggle(task.id) })
                     }
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun FeedList(vm: AppViewModel, modifier: Modifier = Modifier) {
-    LazyColumn(modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        items(vm.items) { item ->
-            ElevatedCard(Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(16.dp)) {
-                    Text(item.title, style = MaterialTheme.typography.titleMedium)
-                    Text(item.subtitle, style = MaterialTheme.typography.bodyMedium)
-                    TextButton(onClick = { vm.toggleDone(item.id) }) { Text("Отметить") }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun Catalog(modifier: Modifier = Modifier) {
-    Column(modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text("Каталог", style = MaterialTheme.typography.headlineSmall)
-        Text("Фильтры и карточки товаров — слой UI отделён от ViewModel.")
-    }
-}
-
-@Composable
-private fun Profile(modifier: Modifier = Modifier) {
-    Column(modifier.padding(16.dp)) {
-        Text("Профиль", style = MaterialTheme.typography.headlineSmall)
-        Text("Демо-экран входа и настроек для портфолио.")
     }
 }
